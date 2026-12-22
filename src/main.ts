@@ -309,37 +309,37 @@ class ReaderSession {
   private installNavigationBridge() {
     const view = this.view;
     const preview = view.previewMode;
-    const session = this;
-    const applyScroll = preview.applyScroll;
-    const getScroll = preview.getScroll;
-    const ephemeral = view.setEphemeralState;
-    this.nativeApplyScroll = applyScroll.bind(preview);
-    this.nativeGetScroll = getScroll.bind(preview);
+    const applyScrollDescriptor = Object.getOwnPropertyDescriptor(preview, "applyScroll");
+    const getScrollDescriptor = Object.getOwnPropertyDescriptor(preview, "getScroll");
+    const ephemeralDescriptor = Object.getOwnPropertyDescriptor(view, "setEphemeralState");
+    const applyScroll = preview.applyScroll.bind(preview);
+    const getScroll = preview.getScroll.bind(preview);
+    const ephemeral = view.setEphemeralState.bind(view);
+    this.nativeApplyScroll = applyScroll;
+    this.nativeGetScroll = getScroll;
 
     const navigate = (line: number) => {
       if (!Number.isFinite(line) || view.getMode() !== "preview") return;
-      if (view.file?.path !== session.path) session.sync();
-      if (session.map && session.paginator) session.paginator.goToOffset(lineToOffset(session.source, line));
-      else session.requestedLine = line;
+      if (view.file?.path !== this.path) this.sync();
+      if (this.map && this.paginator) this.paginator.goToOffset(lineToOffset(this.source, line));
+      else this.requestedLine = line;
     };
 
     // Keep the public Markdown navigation methods useful for native outline, links,
     // and plugins that navigate to a source line while the reader is active.
-    const wrappedApply = function (line: number) {
-      applyScroll.call(preview, line);
+    const wrappedApply = (line: number) => {
+      applyScroll(line);
       navigate(line);
     };
-    const wrappedGet = function () {
-      return session.map && session.paginator ? session.lastNativeScroll : getScroll.call(preview);
-    };
-    const wrappedEphemeral = function (state: unknown) {
-      ephemeral.call(view, state);
+    const wrappedGet = () => this.map && this.paginator ? this.lastNativeScroll : getScroll();
+    const wrappedEphemeral = (state: unknown) => {
+      ephemeral(state);
       if (!state || typeof state !== "object") return;
       const position = state as { line?: unknown; scroll?: unknown; subpath?: unknown };
       if (typeof position.line === "number") navigate(position.line);
       else if (typeof position.scroll === "number") navigate(position.scroll);
       else if (typeof position.subpath === "string" && view.file) {
-        const cache = session.plugin.app.metadataCache.getFileCache(view.file);
+        const cache = this.plugin.app.metadataCache.getFileCache(view.file);
         const location = cache && resolveSubpath(cache, position.subpath);
         if (location) navigate(location.start.line);
       }
@@ -348,10 +348,15 @@ class ReaderSession {
     preview.applyScroll = wrappedApply;
     preview.getScroll = wrappedGet;
     view.setEphemeralState = wrappedEphemeral;
+
+    const restore = (target: object, name: string, descriptor: PropertyDescriptor | undefined) => {
+      if (descriptor) Object.defineProperty(target, name, descriptor);
+      else Reflect.deleteProperty(target, name);
+    };
     this.releaseNavigation = () => {
-      if (preview.applyScroll === wrappedApply) preview.applyScroll = applyScroll;
-      if (preview.getScroll === wrappedGet) preview.getScroll = getScroll;
-      if (view.setEphemeralState === wrappedEphemeral) view.setEphemeralState = ephemeral;
+      if (preview.applyScroll === wrappedApply) restore(preview, "applyScroll", applyScrollDescriptor);
+      if (preview.getScroll === wrappedGet) restore(preview, "getScroll", getScrollDescriptor);
+      if (view.setEphemeralState === wrappedEphemeral) restore(view, "setEphemeralState", ephemeralDescriptor);
     };
   }
 
@@ -393,12 +398,12 @@ class ReaderSession {
   };
 
   private isActive() {
-    return this.plugin.app.workspace.activeLeaf === this.view.leaf && !!this.paginator
+    return this.plugin.app.workspace.getActiveViewOfType(MarkdownView) === this.view && !!this.paginator
       && this.view.getMode() === "preview";
   }
 
   private onKey = (event: KeyboardEvent) => {
-    if (this.plugin.app.workspace.activeLeaf !== this.view.leaf) return;
+    if (this.plugin.app.workspace.getActiveViewOfType(MarkdownView) !== this.view) return;
     if (this.view.getMode() === "source") {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "e") {
         this.restoringUntil = 0;

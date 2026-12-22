@@ -49,3 +49,7 @@ npm test
 ## 验证
 
 `npm test` 验证原文位置映射、高亮添加和取消、重复文字、格式、链接、表格和位置恢复。桌面集成验证使用独立的 Obsidian Sandbox 测试库；移动端实体设备和更多第三方渲染插件组合仍需验证。
+
+## License
+
+Better MD Reader is licensed under the [MIT License](LICENSE).

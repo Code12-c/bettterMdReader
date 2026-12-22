@@ -99,7 +99,7 @@ export class Paginator {
     const sizer = this.nativePreview.querySelector<HTMLElement>(".markdown-preview-sizer");
     const nativeWidth = sizer?.getBoundingClientRect().width ?? 0;
     this.viewport.style.maxWidth = nativeWidth > 0 ? `min(100%, ${nativeWidth}px)` : "100%";
-    this.viewport.style.width = "100%";
+    this.viewport.style.removeProperty("width");
 
     // A dragged sidebar can leave a fractional CSS width. clientWidth rounds
     // that width, while CSS columns retain the fraction. The difference grows
