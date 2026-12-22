@@ -1,0 +1,19 @@
+{
+  "name": "better-md-reader",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Paginated Markdown reading and native highlights for Obsidian.",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc --noEmit && node esbuild.config.mjs production",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@codemirror/view": "^6.38.0",
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.12",
+    "obsidian": "^1.15.1",
+    "typescript": "^5.9.3"
+  }
+}

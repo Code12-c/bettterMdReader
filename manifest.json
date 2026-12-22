@@ -1,0 +1,9 @@
+{
+  "id": "better-md-reader",
+  "name": "Better MD Reader",
+  "version": "1.0.0",
+  "minAppVersion": "1.14.0",
+  "description": "Read Markdown in full pages and highlight text directly in the reading view.",
+  "author": "Phil",
+  "isDesktopOnly": false
+}

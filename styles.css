@@ -1,0 +1,111 @@
+/* Limit every layout rule to the reader in its own Markdown view. */
+.bmr-host {
+  position: relative;
+}
+
+.bmr-native-covered {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.bmr-reader {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  box-sizing: border-box;
+  background-color: var(--background-primary);
+  color: var(--text-normal);
+  overflow: hidden;
+}
+
+.bmr-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  scrollbar-width: none;
+  outline: none;
+  touch-action: pan-y;
+  user-select: text;
+}
+
+.bmr-flow {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  column-width: var(--bmr-page-width, 100%);
+  column-gap: var(--bmr-page-gap, 24px);
+  column-fill: auto;
+  direction: ltr;
+  overflow-wrap: break-word;
+  orphans: 2;
+  widows: 2;
+  padding: 0;
+  margin: 0;
+}
+
+.bmr-flow :is(h1, h2, h3, h4, h5, h6) {
+  break-after: avoid;
+}
+
+.bmr-flow :is(img, video, svg:not(.svg-icon)) {
+  max-width: 100%;
+  max-height: var(--bmr-page-height, 100%);
+  object-fit: contain;
+  break-inside: avoid;
+}
+
+.bmr-flow :is(pre, .table-wrapper, .callout, .markdown-embed, .math-block) {
+  max-height: var(--bmr-page-height, 100%);
+  max-width: 100%;
+  overflow: auto;
+  break-inside: avoid-column;
+  box-sizing: border-box;
+}
+
+.bmr-flow table {
+  max-width: 100%;
+}
+
+.bmr-tail {
+  position: absolute;
+  top: 0;
+  height: 1px;
+  width: 1px;
+  pointer-events: none;
+}
+
+.bmr-color-action {
+  color: var(--bmr-pen-color);
+}
+
+.bmr-color-action .svg-icon {
+  stroke: currentColor;
+}
+
+.bmr-reader-loading {
+  padding: 1em;
+  color: var(--text-muted);
+}
+
+.bmr-render-stage {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  height: auto;
+  overflow: hidden;
+}
+
+.bmr-native-header {
+  break-inside: avoid-column;
+  max-height: var(--bmr-page-height, 100%);
+  overflow: auto;
+}
+
+.bmr-native-header .inline-title {
+  cursor: text;
+}
