@@ -1,5 +1,4 @@
 export const COLORS = [
-  { name: "Default", marker: "", css: "var(--text-highlight-bg, #e5c74d)" },
   { name: "Red", marker: "🔴", css: "#e55b5b" },
   { name: "Orange", marker: "🟠", css: "#e59548" },
   { name: "Yellow", marker: "🟡", css: "#e5c74d" },
@@ -8,7 +7,8 @@ export const COLORS = [
   { name: "Purple", marker: "🟣", css: "#a77bd9" },
 ] as const;
 
-export type Color = typeof COLORS[number]["marker"];
+export type PenColor = typeof COLORS[number]["marker"];
+export type Color = PenColor | "";
 
 export interface Highlight {
   start: number;
@@ -31,11 +31,17 @@ export interface SourceUnit {
   editable: boolean;
 }
 
+export interface SourceHeading {
+  offset: number;
+  level: number;
+}
+
 export interface Projection {
   source: string;
   text: string;
   units: SourceUnit[];
   highlights: Highlight[];
+  headings: SourceHeading[];
 }
 
 export interface SourceEdit {
@@ -116,6 +122,7 @@ function decodeEntity(entity: string): string | undefined {
 export function projectMarkdown(source: string): Projection {
   const units: SourceUnit[] = [];
   const highlights: Highlight[] = [];
+  const headings: SourceHeading[] = [];
   const referenceLabels = new Set(
     Array.from(source.matchAll(/^\s{0,3}\[([^\]^][^\]]*)\]:\s*\S+/gm),
       match => match[1].trim().replace(/\s+/g, " ").toLowerCase()),
@@ -340,6 +347,13 @@ export function projectMarkdown(source: string): Projection {
     let start = lineStart + prefix;
     let end = lineStart + body.length;
     const blockMarker = source.slice(start, end).match(/^(?:#{1,6}\s+|(?:[-+*]|\d+[.)])\s+(?:\[[ xX-]\]\s+)?|\[![^\]]+\][+-]?\s*)/);
+    const heading = body.match(/^ {0,3}(#{1,6})[ \t]+\S/);
+    const setext = lines[lineIndex + 1]?.match(/^ {0,3}(=+|-+)[ \t]*(?:\r?\n)?$/);
+    if (heading) {
+      headings.push({ offset: lineStart, level: heading[1].length });
+    } else if (trimmed && !blockMarker && prefix <= 3 && !body.includes("|") && setext) {
+      headings.push({ offset: lineStart, level: setext[1][0] === "=" ? 1 : 2 });
+    }
     if (blockMarker) start += blockMarker[0].length;
     const blockId = source.slice(start, end).match(/\s+\^[\w-]+\s*$/);
     if (blockId) end -= blockId[0].length;
@@ -363,7 +377,7 @@ export function projectMarkdown(source: string): Projection {
     }
     append(" ", { start: end, end: offset, editable: false });
   }
-  return { source, text, units, highlights };
+  return { source, text, units, highlights, headings };
 }
 
 interface PaintRange {

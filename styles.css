@@ -109,3 +109,22 @@
 .bmr-native-header .inline-title {
   cursor: text;
 }
+
+.bmr-progress {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  min-height: 1.25em;
+  margin-top: 6px;
+  text-align: right;
+  color: var(--text-muted);
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-smaller, 12px);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
+}

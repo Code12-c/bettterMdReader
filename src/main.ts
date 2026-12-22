@@ -7,12 +7,8 @@ import { DocumentMap, rangeAroundPoint } from "./dom-map";
 import { Paginator } from "./pagination";
 import {
   applyEdits, COLORS, lineToOffset, offsetToLine, projectMarkdown, relocateOffset,
-  toggleHighlight, type Color, type Projection, type SourceEdit,
+  toggleHighlight, type PenColor, type Projection, type SourceEdit,
 } from "./source";
-
-interface Settings {
-  color: Color;
-}
 
 interface HighlightHistory {
   before: string;
@@ -29,6 +25,7 @@ class ReaderSession {
   private renderComponent?: Component;
   private stage?: HTMLElement;
   private action?: HTMLElement;
+  private color: PenColor = "🟡";
   private observer: MutationObserver;
   private renderObserver?: MutationObserver;
   private frame = 0;
@@ -165,6 +162,7 @@ class ReaderSession {
       if (anchor !== undefined) this.anchor = anchor;
       this.syncNative(top ?? anchor);
     });
+    this.color = "🟡";
     this.installNavigationBridge();
     this.paginator.flow.createDiv({ cls: "bmr-reader-loading", text: "Loading pages…" });
     this.action = this.view.addAction("highlighter", "Highlight color", event => this.openColors(event));
@@ -435,17 +433,20 @@ class ReaderSession {
     const menu = new Menu();
     for (const item of COLORS) {
       menu.addItem(entry => {
-        entry.setTitle(item.marker ? item.marker + " " + item.name : item.name);
+        entry.setTitle(item.marker + " " + item.name);
         entry.setIcon("highlighter");
-        entry.setChecked(this.plugin.settings.color === item.marker);
-        entry.onClick(() => void this.plugin.setColor(item.marker));
+        entry.setChecked(this.color === item.marker);
+        entry.onClick(() => {
+          this.color = item.marker;
+          this.updateColor();
+        });
       });
     }
     menu.showAtMouseEvent(event);
   }
 
-  updateColor() {
-    const color = COLORS.find(c => c.marker === this.plugin.settings.color) ?? COLORS[0];
+  private updateColor() {
+    const color = COLORS.find(c => c.marker === this.color)!;
     this.action?.style.setProperty("--bmr-pen-color", color.css);
     this.action?.setAttribute("aria-label", `Highlight color: ${color.name}`);
     this.action?.setAttribute("title", `Highlight color: ${color.name}`);
@@ -537,7 +538,7 @@ class ReaderSession {
     if (!this.map || !this.projection || !this.view.file || this.writePending) return;
     try {
       const indices = this.map.selectedIndices(range);
-      const edits = toggleHighlight(this.projection, indices, this.plugin.settings.color);
+      const edits = toggleHighlight(this.projection, indices, this.color);
       if (!edits.length) return;
       const file = this.view.file;
       const before = this.source;
@@ -590,12 +591,9 @@ class ReaderSession {
 }
 
 export default class BetterMdReader extends Plugin {
-  settings: Settings = { color: "" };
   private sessions = new Map<MarkdownView, ReaderSession>();
 
   async onload() {
-    const saved = await this.loadData() as Partial<Settings> | undefined;
-    if (COLORS.some(c => c.marker === saved?.color)) this.settings.color = saved!.color!;
     this.app.workspace.onLayoutReady(() => this.syncViews());
     this.registerEvent(this.app.workspace.on("layout-change", () => this.syncViews()));
     this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.syncViews()));
@@ -667,12 +665,6 @@ export default class BetterMdReader extends Plugin {
     for (const [view, session] of this.sessions) {
       if (view.file?.path === file.path) session.refresh();
     }
-  }
-
-  async setColor(color: Color) {
-    this.settings.color = color;
-    this.sessions.forEach(session => session.updateColor());
-    await this.saveData(this.settings);
   }
 
   onunload() {

@@ -79,3 +79,7 @@ test("only highlights individual table cells", () => {
   const source = "| One | Two |\n| --- | --- |\n| Alpha | Beta |";
   assert.equal(change(source, "Alpha Beta"), "| One | Two |\n| --- | --- |\n| ==🟡Alpha== | ==🟡Beta== |");
 });
+
+test("continues to support existing uncolored Markdown highlights", () => {
+  assert.equal(change("==甲乙丙==", "乙"), "==甲==乙==丙==");
+});

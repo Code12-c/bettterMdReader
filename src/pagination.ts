@@ -1,4 +1,5 @@
 import { DocumentMap } from "./dom-map";
+import { ReadingProgress } from "./progress";
 
 export function pageForCoordinate(coordinate: number, step: number, count: number): number {
   return Math.max(0, Math.min(count - 1, Math.floor((coordinate + 0.5) / step)));
@@ -9,6 +10,8 @@ export class Paginator {
   readonly viewport: HTMLElement;
   readonly flow: HTMLElement;
   private readonly tail: HTMLElement;
+  private readonly progress: HTMLElement;
+  private readingProgress?: ReadingProgress;
   private step = 1;
   private width = 1;
   private page = 0;
@@ -34,6 +37,8 @@ export class Paginator {
     this.viewport.tabIndex = 0;
     this.flow = this.viewport.createDiv({ cls: "bmr-flow markdown-rendered" });
     this.tail = this.viewport.createDiv({ cls: "bmr-tail" });
+    this.progress = this.root.createDiv({ cls: "bmr-progress" });
+    this.progress.setAttribute("role", "status");
     this.viewport.addEventListener("wheel", this.wheel, { passive: false });
     this.observer = new ResizeObserver(() => this.scheduleLayout());
     this.observer.observe(host);
@@ -46,6 +51,9 @@ export class Paginator {
   }
 
   setMap(map: DocumentMap, anchor: number) {
+    if (this.map?.projection !== map.projection) {
+      this.readingProgress = new ReadingProgress(map.projection);
+    }
     this.map = map;
     this.anchor = anchor;
     this.contentObserver?.disconnect();
@@ -90,10 +98,19 @@ export class Paginator {
     this.root.style.lineHeight = style.lineHeight;
     const sizer = this.nativePreview.querySelector<HTMLElement>(".markdown-preview-sizer");
     const nativeWidth = sizer?.getBoundingClientRect().width ?? 0;
-    this.viewport.style.maxWidth = nativeWidth > 0 ? `${nativeWidth}px` : "100%";
-    this.width = this.viewport.clientWidth;
+    this.viewport.style.maxWidth = nativeWidth > 0 ? `min(100%, ${nativeWidth}px)` : "100%";
+    this.viewport.style.width = "100%";
+
+    // A dragged sidebar can leave a fractional CSS width. clientWidth rounds
+    // that width, while CSS columns retain the fraction. The difference grows
+    // with every page, so give both the viewport and the columns the same
+    // whole-pixel width before calculating the page stride.
+    const availableWidth = this.viewport.getBoundingClientRect().width;
     const height = this.viewport.clientHeight;
-    if (this.width < 20 || height < 20) return;
+    if (availableWidth < 20 || height < 20) return;
+    this.width = Math.floor(availableWidth);
+    this.viewport.style.width = `${this.width}px`;
+    this.progress.style.width = `${this.width}px`;
 
     const gap = 24;
     this.step = this.width + gap;
@@ -140,7 +157,9 @@ export class Paginator {
     const center = this.map?.sourceOffsetForPage(this.viewport);
     const top = this.map?.sourceOffsetForPage(this.viewport, false);
     if (updateAnchor && center !== undefined) this.anchor = center;
-    this.onPage(updateAnchor ? center : this.anchor, top);
+    const label = this.readingProgress?.labelAt(this.anchor) ?? "";
+    if (this.progress.textContent !== label) this.progress.textContent = label;
+    this.onPage(this.anchor, top);
   }
 
   private wheel = (event: WheelEvent) => {
