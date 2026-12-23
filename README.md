@@ -1,24 +1,24 @@
 # Better MD Reader
 
-在 Obsidian 的 Markdown 阅读模式中逐页阅读，并直接选择文字添加或取消原生高亮。
+Read Markdown notes page by page in Obsidian and add or remove native highlights directly by selecting text in Reading view.
 
-## 使用方式
+## Usage
 
-- 使用标签页右上角的原生模式切换按钮进入阅读视图。
-- 使用鼠标滚轮或方向键逐页阅读。触摸设备使用左右滑动。
-- 使用右上角的荧光笔选择颜色。每次进入阅读模式时默认为黄色，所选颜色在当前阅读过程中持续使用。
-- 选择文字即添加高亮，再次选择已经高亮的文字会取消选区内的高亮。
-- 选择同时包含普通文字和已有高亮时，将选区统一应用当前颜色。
-- macOS 上按住 Option（其他桌面平台按住 Alt）选择文字时，可以保留普通选择以复制文字。
-- 阅读视图内按 Cmd/Ctrl+Z 撤销最近一次高亮操作。
-- 触摸设备支持三击选择句子、四击选择段落，具体手势体验需要在真实设备上验证。
-- 高亮写入 Markdown 原文，因此编辑视图也会显示相同高亮。
+- Use the native view switcher in the upper-right corner of a Markdown tab to enter Reading view.
+- Turn pages with the mouse wheel or arrow keys. On touch devices, swipe left or right.
+- Select a highlight color using the highlighter icon in the upper-right corner. Yellow is selected each time you enter Reading view, and your chosen color stays active during the current reading session.
+- Select text to highlight it. Select already highlighted text again to remove the highlight from that selection.
+- When a selection includes both highlighted and unhighlighted text, the current color is applied to the entire selection.
+- Hold Option on macOS or Alt on other desktop platforms while selecting text to copy it normally.
+- Press Cmd/Ctrl+Z in Reading view to undo the most recent highlight operation.
+- On touch devices, triple-tap to select a sentence or quadruple-tap to select a paragraph. These gestures still need testing on physical mobile devices.
+- Highlights are saved in the original Markdown file and appear in Editing view as well.
 
-插件按标签页独立分页。受字体、窗口尺寸或侧栏变化影响时，重新排版并保留阅读位置。右下角的 `Chapter` 和 `Total` 百分比表示当前章节与整篇笔记的剩余阅读比例，按实际文字位置计算；无章节的文档只显示 `Total`。
+Pagination is managed independently for each tab. Changes to fonts, window size, or sidebar width trigger reflow while preserving the current reading position. The `Chapter` and `Total` percentages in the lower-right corner show how much remains in the current chapter and the entire note. They are calculated from the position in the text. Notes without chapter divisions display only `Total`.
 
-## 本地开发
+## Local development
 
-项目使用 TypeScript、Obsidian API 和 esbuild。
+The project uses TypeScript, the Obsidian API, and esbuild.
 
 ```bash
 npm install
@@ -26,29 +26,29 @@ npm run build
 npm test
 ```
 
-开发时运行 `npm run dev`，保存源文件后自动重新构建。
+Run `npm run dev` during development to rebuild automatically whenever a source file is saved.
 
-在独立的测试库的 `.obsidian/plugins/better-md-reader/` 中放置以下文件，再启用社区插件。
+For manual installation, copy the following files into the `.obsidian/plugins/better-md-reader/` directory of a separate test vault, then enable the plugin in Obsidian's community plugin settings.
 
 - `main.js`
 - `manifest.json`
 - `styles.css`
 
-## 实现
+## Implementation
 
-- `src/main.ts` 管理原生 Markdown 视图、每个标签页的阅读状态、颜色和文件更新。
-- `src/pagination.ts` 基于实际渲染宽高计算离散页面及翻页行为。
-- `src/progress.ts` 根据原文位置计算章节和全文剩余进度。
-- `src/dom-map.ts` 将阅读界面的字符位置对应到 Markdown 源文件。
-- `src/source.ts` 处理 Markdown 选区、原生高亮、文本位置和事务修改。
+- `src/main.ts` manages native Markdown views, per-tab reading state, highlights, and file updates.
+- `src/pagination.ts` calculates page boundaries and handles page turns using the actual rendered dimensions.
+- `src/progress.ts` calculates the remaining chapter and note progress from the source text position.
+- `src/dom-map.ts` maps character positions in the reading interface to the original Markdown file.
+- `src/source.ts` handles Markdown selections, native highlights, text positions, and transactional edits.
 
-阅读视图继续使用 Obsidian 的 Markdown 渲染器。编辑状态、目录跳转、外部文件更新以及主题变化通过相应的 Obsidian 接口同步。
+Reading view uses Obsidian's Markdown renderer. Editing state, outline navigation, external file changes, and theme changes are synchronized through the corresponding Obsidian APIs.
 
-对于代码、数学公式、嵌入笔记生成的内容，或无法可靠映射到源文档的选区，插件会避免修改原始语法。链接需要完整选中后才能高亮。
+The plugin protects the original Markdown syntax when a selection contains code, mathematical formulas, generated content from embedded notes, or text that cannot be reliably mapped to the source document. A link must be selected in full to be highlighted.
 
-## 验证
+## Testing
 
-`npm test` 验证原文位置映射、高亮添加和取消、重复文字、格式、链接、表格和位置恢复。桌面集成验证使用独立的 Obsidian Sandbox 测试库；移动端实体设备和更多第三方渲染插件组合仍需验证。
+`npm test` verifies source position mapping, highlight addition and removal, repeated text, formatting, links, tables, and reading position restoration. Desktop integration testing was performed in a separate Obsidian Sandbox vault. Testing on physical mobile devices and with additional combinations of third-party rendering plugins is still pending.
 
 ## License
 
