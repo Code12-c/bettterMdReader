@@ -1,6 +1,6 @@
 {
   "name": "better-md-reader",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "description": "Paginated Markdown reading and native highlights for Obsidian.",
