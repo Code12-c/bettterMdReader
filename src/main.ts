@@ -5,6 +5,7 @@ import {
 import { EditorView } from "@codemirror/view";
 import { DocumentMap, rangeAroundPoint } from "./dom-map";
 import { Paginator } from "./pagination";
+import { TouchGesture } from "./touch";
 import {
   applyEdits, COLORS, lineToOffset, offsetToLine, projectMarkdown, relocateOffset,
   toggleHighlight, type PenColor, type Projection, type SourceEdit,
@@ -45,7 +46,7 @@ class ReaderSession {
   private selectionTimer = 0;
   private tapTimer = 0;
   private tapCount = 0;
-  private touchStart?: { x: number; y: number; time: number };
+  private gesture?: TouchGesture;
   private lastTap?: { x: number; y: number; time: number };
   private history: HighlightHistory[] = [];
   private document: Document;
@@ -172,7 +173,9 @@ class ReaderSession {
     viewport.addEventListener("pointerup", this.onPointerUp);
     viewport.addEventListener("click", this.onClick, true);
     viewport.addEventListener("touchstart", this.onTouchStart, { passive: true });
+    viewport.addEventListener("touchmove", this.onTouchMove, { passive: true });
     viewport.addEventListener("touchend", this.onTouchEnd, { passive: true });
+    viewport.addEventListener("touchcancel", this.onTouchCancel, { passive: true });
     this.nativeSyncUntil = performance.now() + 900;
     void this.render(file);
   }
@@ -195,7 +198,9 @@ class ReaderSession {
     viewport?.removeEventListener("pointerup", this.onPointerUp);
     viewport?.removeEventListener("click", this.onClick, true);
     viewport?.removeEventListener("touchstart", this.onTouchStart);
+    viewport?.removeEventListener("touchmove", this.onTouchMove);
     viewport?.removeEventListener("touchend", this.onTouchEnd);
+    viewport?.removeEventListener("touchcancel", this.onTouchCancel);
     this.paginator?.destroy();
     this.paginator = undefined;
     this.action?.remove();
@@ -203,10 +208,7 @@ class ReaderSession {
     this.projection = undefined;
     this.map = undefined;
     this.document.defaultView?.clearTimeout(this.selectionTimer);
-    this.document.defaultView?.clearTimeout(this.tapTimer);
-    this.tapCount = 0;
-    this.lastTap = undefined;
-    this.touchStart = undefined;
+    this.onTouchCancel();
   }
 
   refresh() {
@@ -464,6 +466,7 @@ class ReaderSession {
 
   private onSelectionChange = () => {
     if (this.pointerType !== "touch" || !this.isActive()) return;
+    if (this.document.getSelection()?.isCollapsed === false) this.gesture?.blockTurn();
     this.document.defaultView?.clearTimeout(this.selectionTimer);
     this.selectionTimer = this.document.defaultView?.setTimeout(() => {
       if (this.tapCount < 2) this.applySelection();
@@ -471,30 +474,41 @@ class ReaderSession {
   };
 
   private onTouchStart = (event: TouchEvent) => {
-    const touch = event.changedTouches[0];
-    if (!touch) return;
+    if (event.touches.length !== 1) return this.onTouchCancel();
     this.pointerType = "touch";
-    this.touchStart = { x: touch.clientX, y: touch.clientY, time: performance.now() };
+    this.gesture = new TouchGesture(event.touches[0], event.timeStamp);
+    if (this.document.getSelection()?.isCollapsed === false) this.gesture.blockTurn();
+    for (let el = event.target as HTMLElement | null; el && el !== this.paginator?.viewport; el = el.parentElement) {
+      const maxScroll = el.scrollHeight - el.clientHeight;
+      if (maxScroll > 2 && /^(auto|scroll)$/.test(el.win.getComputedStyle(el).overflowY)) {
+        this.gesture.reserveScroll(el.scrollTop, maxScroll);
+      }
+    }
+  };
+
+  private onTouchMove = (event: TouchEvent) => {
+    if (event.touches.length !== 1) return this.onTouchCancel();
+    this.gesture?.move(event.touches[0]);
+  };
+
+  private onTouchCancel = () => {
+    this.gesture = undefined;
+    this.document.defaultView?.clearTimeout(this.tapTimer);
+    this.tapCount = 0;
+    this.lastTap = undefined;
   };
 
   private onTouchEnd = (event: TouchEvent) => {
     const touch = event.changedTouches[0];
-    const start = this.touchStart;
-    this.touchStart = undefined;
-    if (!touch || !start || !this.paginator) return;
-    const dx = touch.clientX - start.x;
-    const dy = touch.clientY - start.y;
-    const selected = this.document.getSelection();
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5 && selected?.isCollapsed !== false) {
-      this.paginator.turn(dx < 0 ? 1 : -1);
-      this.tapCount = 0;
+    if (!touch || event.touches.length || !this.paginator) return this.onTouchCancel();
+    const gesture = this.gesture?.finish(touch, event.timeStamp);
+    this.gesture = undefined;
+    if (gesture !== "tap") {
+      this.onTouchCancel();
+      if (gesture && this.document.getSelection()?.isCollapsed !== false) this.paginator.turn(gesture);
       return;
     }
     const now = performance.now();
-    if (Math.abs(dx) > 12 || Math.abs(dy) > 12 || now - start.time > 300) {
-      this.tapCount = 0;
-      return;
-    }
     const previous = this.lastTap;
     this.tapCount = previous && now - previous.time < 350
       && Math.hypot(touch.clientX - previous.x, touch.clientY - previous.y) < 25

@@ -29,7 +29,7 @@
   overflow: hidden;
   scrollbar-width: none;
   outline: none;
-  touch-action: pan-y;
+  touch-action: pan-x pinch-zoom;
   user-select: text;
 }
 

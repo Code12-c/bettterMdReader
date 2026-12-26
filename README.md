@@ -5,7 +5,7 @@ Read Markdown notes page by page in Obsidian and add or remove native highlights
 ## Usage
 
 - Use the native view switcher in the upper-right corner of a Markdown tab to enter Reading view.
-- Turn pages with the mouse wheel or arrow keys. On touch devices, swipe left or right.
+- Turn pages with the mouse wheel or arrow keys. On touch devices, swipe up for the previous page or down for the next page. Swipe left or right to use Obsidian's sidebars.
 - Select a highlight color using the highlighter icon in the upper-right corner. Yellow is selected each time you enter Reading view, and your chosen color stays active during the current reading session.
 - Select text to highlight it. Select already highlighted text again to remove the highlight from that selection.
 - When a selection includes both highlighted and unhighlighted text, the current color is applied to the entire selection.
@@ -37,6 +37,7 @@ For manual installation, copy the following files into the `.obsidian/plugins/be
 ## Implementation
 
 - `src/main.ts` manages native Markdown views, per-tab reading state, highlights, and file updates.
+- `src/touch.ts` distinguishes vertical page swipes from taps and horizontal drags.
 - `src/pagination.ts` calculates page boundaries and handles page turns using the actual rendered dimensions.
 - `src/progress.ts` calculates the remaining chapter and note progress from the source text position.
 - `src/dom-map.ts` maps character positions in the reading interface to the original Markdown file.
@@ -48,7 +49,7 @@ The plugin protects the original Markdown syntax when a selection contains code,
 
 ## Testing
 
-`npm test` verifies source position mapping, highlight addition and removal, repeated text, formatting, links, tables, and reading position restoration. Desktop integration testing was performed in a separate Obsidian Sandbox vault. Testing on physical mobile devices and with additional combinations of third-party rendering plugins is still pending.
+`npm test` verifies touch gestures, source position mapping, highlight addition and removal, repeated text, formatting, links, tables, and reading position restoration. Desktop integration testing was performed in a separate Obsidian Sandbox vault. Testing on physical mobile devices and with additional combinations of third-party rendering plugins is still pending.
 
 ## License
 
